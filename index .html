@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disease Tracker Fingerprint</title>
+<style>
+body, html { margin:0; padding:0; height:100%; font-family:'Segoe UI', sans-serif; }
+#authContainer {
+  display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%;
+  background: linear-gradient(to bottom right, #6a11cb, #2575fc); color:#fff;
+}
+#authContainer h1 { font-size:2rem; margin-bottom:50px; text-shadow:1px 1px 5px rgba(0,0,0,0.3); }
+
+/* Fingerprint Button */
+#loginBtn {
+  width:100px; height:100px; border-radius:50%; background:rgba(255,255,255,0.2);
+  border:none; display:flex; justify-content:center; align-items:center; cursor:pointer;
+  transition:0.3s; box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+#loginBtn:hover { background:rgba(255,255,255,0.35); transform: scale(1.1); }
+#loginBtn svg { width:50px; height:50px; fill:#fff; }
+
+/* Loader */
+#loader { display:none; margin-top:30px; border:8px solid #f3f3f3; border-top:8px solid #fff; border-radius:50%; width:60px; height:60px; animation: spin 2s linear infinite; }
+@keyframes spin { 0% { transform:rotate(0deg); } 100% { transform:rotate(360deg); } }
+
+/* Disease Tracker */
+#appContainer { display:none; padding:20px; background:#f0f4f8; min-height:100vh; }
+#appContainer h1 { text-align:center; margin-bottom:20px; color:#34495e; }
+
+form { background:#fff; padding:15px; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.1); margin-bottom:20px; }
+form input, form button { width:100%; padding:12px; margin:8px 0; border-radius:8px; border:1px solid #ccc; }
+form button { background:#27ae60; color:#fff; border:none; font-weight:bold; cursor:pointer; transition:0.3s; }
+form button:hover { background:#219150; transform: scale(1.02); }
+
+table { width:100%; border-collapse:collapse; border-radius:10px; overflow:hidden; }
+th, td { padding:12px; text-align:left; border-bottom:1px solid #ddd; }
+th { background:#3498db; color:#fff; }
+tr:nth-child(even) { background:#ecf0f1; }
+td button { background:#e74c3c; color:#fff; border:none; padding:6px 10px; border-radius:5px; cursor:pointer; transition:0.2s; }
+td button:hover { background:#c0392b; transform: scale(1.05); }
+</style>
+</head>
+<body>
+
+<div id="authContainer">
+  <h1>Disease Tracker</h1>
+  <button id="loginBtn">
+    <!-- Fingerprint icon SVG -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+      <path d="M12 12c1.657 0 3-1.343 3-3V5c0-1.657-1.343-3-3-3S9 3.343 9 5v4c0 1.657 1.343 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V20h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+    </svg>
+  </button>
+  <div id="loader"></div>
+  <p id="statusText" style="margin-top:20px; font-size:16px;"></p>
+</div>
+
+<div id="appContainer">
+  <h1>Disease Tracker</h1>
+  <form id="diseaseForm">
+    <input type="text" id="diseaseName" placeholder="Disease Name" required>
+    <input type="text" id="location" placeholder="Location" required>
+    <input type="number" id="cases" placeholder="Number of Cases" required min="1">
+    <button type="submit">Add Record</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr><th>Disease</th><th>Location</th><th>Cases</th><th>Action</th></tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<script>
+const authContainer = document.getElementById('authContainer');
+const appContainer = document.getElementById('appContainer');
+const loginBtn = document.getElementById('loginBtn');
+const loader = document.getElementById('loader');
+const statusText = document.getElementById('statusText');
+const form = document.getElementById('diseaseForm');
+const tableBody = document.getElementById('tableBody');
+
+loginBtn.addEventListener('click', () => {
+  loader.style.display = 'block';
+  loginBtn.disabled = true;
+  statusText.textContent = 'Scanning fingerprint... please wait 1 minute';
+
+  setTimeout(() => {
+    loader.style.display = 'none';
+    statusText.textContent = 'Fingerprint recognized! Loading disease data...';
+    setTimeout(() => {
+      authContainer.style.display = 'none';
+      appContainer.style.display = 'block';
+      loadData();
+    }, 2000);
+  }, 60000); // 1-minute delay
+});
+
+// Add disease record
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('diseaseName').value.trim();
+  const location = document.getElementById('location').value.trim();
+  const cases = document.getElementById('cases').value.trim();
+  if (!name || !location || !cases) return;
+  const records = JSON.parse(localStorage.getItem('diseaseRecords')||'[]');
+  records.push({name,location,cases});
+  localStorage.setItem('diseaseRecords', JSON.stringify(records));
+  form.reset();
+  loadData();
+});
+
+// Load data
+function loadData() {
+  const records = JSON.parse(localStorage.getItem('diseaseRecords')||'[]');
+  tableBody.innerHTML='';
+  records.forEach((r,i)=>{
+    const row=document.createElement('tr');
+    row.innerHTML=`<td>${r.name}</td><td>${r.location}</td><td>${r.cases}</td>
+                   <td><button onclick="deleteRecord(${i})">Delete</button></td>`;
+    tableBody.appendChild(row);
+  });
+}
+
+// Delete record
+function deleteRecord(index){
+  const records=JSON.parse(localStorage.getItem('diseaseRecords')||'[]');
+  records.splice(index,1);
+  localStorage.setItem('diseaseRecords',JSON.stringify(records));
+  loadData();
+}
+</script>
+
+</body>
+</html>
